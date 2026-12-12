@@ -64,27 +64,4 @@
     };
   };
 
-  security.acme = {
-    acceptTerms = true;
-    certs = {
-      "ha.kp.boshoven.dev".email = "boy@boshoven.dev";
-    };
-  };
-
-  services.nginx = {
-    enable = true;
-    virtualHosts."ha.kp.boshoven.dev" = {
-      enableACME = true;
-      forceSSL = true;
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:8123";
-        proxyWebsockets = true;
-        recommendedProxySettings = true;
-        extraConfig = ''
-          proxy_buffering off;
-        '';
-      };
-    };
-  };
-
 }

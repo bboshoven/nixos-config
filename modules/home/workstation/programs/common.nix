@@ -6,6 +6,8 @@
     bottles
     pdfarranger
     chatgpt
+    sieve-editor-gui
+    curseforge
   ];
 
   programs = {

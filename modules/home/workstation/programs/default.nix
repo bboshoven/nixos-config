@@ -5,6 +5,7 @@
     ./vscode.nix
     ./git.nix
     ./opencode.nix
+    ./email.nix
   ];
 }
 

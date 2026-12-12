@@ -2,7 +2,7 @@
   virtualisation.oci-containers = {
     backend = "podman";
     containers.okane = {
-      image = "registry.c1.boshoven.dev/stuffsels/okane-backend:0.5.1";
+      image = "registry.c1.boshoven.dev/stuffsels/okane-backend:0.5.2";
       ports = [
         "13356:8080"
       ];
@@ -17,7 +17,7 @@
       ];
     };
     containers.okane-frontend = {
-      image = "registry.c1.boshoven.dev/stuffsels/okane-frontend:0.5.4";
+      image = "registry.c1.boshoven.dev/stuffsels/okane-frontend:0.5.7";
       ports = [
         "13357:8080"
       ];

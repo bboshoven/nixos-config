@@ -23,6 +23,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    curseforge = {
+      url = "github:spitfire05/curseforge-appimage-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { 
@@ -33,6 +37,7 @@
     zen-browser,
     nix-ld,
     sops-nix,
+    curseforge,
     ...
     }@inputs: {
       nixosConfigurations = {
@@ -68,6 +73,7 @@
           system = "x86_64-linux";
           specialArgs = { inherit inputs; };
           modules = [
+            { nixpkgs.overlays = [curseforge.overlays.default]; }
             ./hosts/boy-desktop/configuration.nix
             home-manager.nixosModules.home-manager
             {

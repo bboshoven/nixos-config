@@ -20,7 +20,12 @@
     ../../modules/system/pihole.nix
     ../../modules/system/mosquitto.nix
     ../../modules/system/registry.nix
+    ../../modules/system/rspamd.nix
+    ../../modules/system/mail-categorizer.nix
     ../../modules/system/newt.nix
     ../../modules/system/containers/home-assistant.nix
   ];
+
+  services.mail-categorizer.enable = true;
+  services.mail-categorizer.move = true;
 }
