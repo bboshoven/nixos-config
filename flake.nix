@@ -7,6 +7,10 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    microvm = {
+      url = "github:microvm-nix/microvm.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -41,9 +45,16 @@
     ...
     }@inputs: {
       nixosConfigurations = {
+        "ai-sandbox" = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          modules = [
+            inputs.microvm.nixosModules.microvm
+            ./hosts/ai-sandbox/configuration.nix
+          ];
+        };
         "home-server-1" = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
-          specialArgs = { inherit (inputs) self nixpkgs home-manager; };
+          specialArgs = { inherit inputs; inherit (inputs) self nixpkgs home-manager; };
           modules = [
             ./hosts/home-server-1/configuration.nix
             sops-nix.nixosModules.default

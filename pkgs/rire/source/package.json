@@ -1,0 +1,26 @@
+{
+  "name": "codex-trigger-runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "dev": "node --import tsx --env-file-if-exists=.env src/main.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "demo": "npm run build && node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@openai/codex-sdk": "0.178.0",
+    "cron-parser": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

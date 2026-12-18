@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Relay — Codex workflow runner</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="login" class="login-screen">
+    <form id="login-form" class="login-card">
+      <div class="brand-mark">R</div><p class="eyebrow">CODEX WORKFLOW RUNNER</p>
+      <h1>Your work, in motion.</h1><p>Connect to Relay to start workflows and follow every step.</p>
+      <label for="token">API token</label><input id="token" type="password" autocomplete="off" required placeholder="Enter your runner’s API token">
+      <button class="primary" type="submit">Connect to runner</button><p id="login-error" class="error" role="alert"></p>
+      <small>Your token stays in this tab’s session storage. Disconnect to clear it.</small>
+    </form>
+  </div>
+  <div id="shell" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">R</div><div><strong>Relay</strong><small>Codex workflow runner</small></div></div>
+      <button id="new-run" class="new-run">＋ New conversation</button>
+      <div class="section-label">RECENT RUNS <span id="run-count"></span></div>
+      <nav id="runs" aria-label="Workflow runs"></nav>
+      <div class="sidebar-footer"><div id="mode" class="mode"></div><button id="triggers-button" class="quiet">View triggers</button><button id="disconnect" class="quiet">Disconnect</button></div>
+    </aside>
+    <main>
+      <header><div><span class="eyebrow">WORKSPACE</span><h2 id="title">New conversation</h2></div><div class="header-actions"><span id="status" class="badge">Ready</span><button id="cancel" class="quiet" hidden>Stop run</button></div></header>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <section id="triggers" class="triggers" hidden><div class="section-label">CONNECTED TRIGGERS</div><div id="trigger-content"></div><p>Configure webhooks and cron schedules in config.json, then restart the runner.</p></section>
+      <div id="conversation" class="conversation" aria-live="polite">
+        <section class="welcome"><div class="welcome-icon">✳</div><p class="eyebrow">FROM REQUEST TO RESULT</p><h1>What should Codex<br>work on?</h1><p>Start with a request. Codex will work through it,<br>choosing the next prompt as it goes.</p><div class="suggestions"><button data-prompt="Inspect the workspace and explain how it is organized.">Explore this workspace<span>Understand the files and structure</span></button><button data-prompt="Review the workspace and suggest the most useful next improvement.">Find the next improvement<span>Review and prioritize useful work</span></button></div></section>
+      </div>
+      <div class="composer-area"><div id="workflow-info" class="workflow-info"></div><form id="composer"><label class="sr-only" for="message">Message</label><textarea id="message" rows="2" placeholder="Describe what you’d like to accomplish…" required maxlength="20000"></textarea><div class="composer-bottom"><label class="sr-only" for="workflow">Workflow</label><select id="workflow"></select><button id="send" class="primary" type="submit">Start run</button></div></form><p id="composer-hint" class="composer-hint">Next prompts run automatically. You can stop a run at any time.</p></div>
+    </main>
+  </div>
+</body>
+</html>

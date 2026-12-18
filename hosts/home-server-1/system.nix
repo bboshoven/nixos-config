@@ -4,6 +4,7 @@
     ./modules/networking.nix
 
     ../../modules/system/user.nix
+    ../../modules/system/ai-sandbox.nix
     ../../modules/system/locale.nix
     ../../modules/system/time.nix
     ../../modules/system/keyboard.nix
@@ -28,4 +29,7 @@
 
   services.mail-categorizer.enable = true;
   services.mail-categorizer.move = true;
+
+  virtualisation.aiSandbox.enable = true;
+  virtualisation.aiSandbox.autostart = true;
 }
