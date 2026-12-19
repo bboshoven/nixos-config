@@ -111,6 +111,21 @@ export default function ConfigurationOverview(props: { kind: ConfigKind }) {
                           {Math.round(w().maxRunSeconds / 60)} min active
                           runtime
                         </p>
+                        <Show
+                          when={
+                            Object.keys(w().variables ?? {}).length ||
+                            Object.keys(w().secrets ?? {}).length
+                          }
+                        >
+                          <p class="mt-2 break-words text-xs text-muted">
+                            Variables:{' '}
+                            {Object.keys(w().variables ?? {}).join(', ') ||
+                              'None'}
+                            {' · '}Secrets:{' '}
+                            {Object.keys(w().secrets ?? {}).join(', ') ||
+                              'None'}
+                          </p>
+                        </Show>
                         <p class="mt-2 text-xs text-muted">
                           {
                             config()!.schedules.filter(
@@ -156,6 +171,20 @@ export default function ConfigurationOverview(props: { kind: ConfigKind }) {
                   </Show>
                 </div>
                 <div class="max-w-52 text-right">
+                  <Button
+                    class="quiet"
+                    as="a"
+                    href={
+                      '/configure/' +
+                      props.kind +
+                      '/' +
+                      encodeURIComponent(item.id) +
+                      '/edit'
+                    }
+                    aria-label={'Edit ' + itemNames[props.kind] + ' ' + item.id}
+                  >
+                    Edit
+                  </Button>
                   <Button
                     class="quiet text-red-800 hover:bg-red-50"
                     disabled={!!deleting() || !!deleteReason(item.id)}

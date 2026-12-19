@@ -1,6 +1,10 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { CronExpressionParser } from 'cron-parser';
+import {
+  parseWorkflowEnvironment,
+  type SecretReference,
+} from './environment.js';
 
 export interface Workflow {
   id: string;
@@ -12,6 +16,8 @@ export interface Workflow {
   maxSteps: number;
   stepTimeoutSeconds: number;
   maxRunSeconds: number;
+  variables?: Record<string, string>;
+  secrets?: Record<string, SecretReference>;
 }
 export interface Schedule {
   id: string;
@@ -102,6 +108,7 @@ export function parseConfig(
       maxSteps: positive(w.maxSteps, 8, 100),
       stepTimeoutSeconds: positive(w.stepTimeoutSeconds, 300, 3600),
       maxRunSeconds: positive(w.maxRunSeconds, 1800, 86400),
+      ...parseWorkflowEnvironment(w),
     };
   });
   const workflowIds = new Set(workflows.map((w) => w.id));

@@ -4,10 +4,7 @@ import type { Workflow, Schedule } from '../../src/config';
 
 export interface Configuration {
   mode: 'demo' | 'codex';
-  workflows: Pick<
-    Workflow,
-    'id' | 'name' | 'instructions' | 'sandbox' | 'maxSteps' | 'maxRunSeconds'
-  >[];
+  workflows: Workflow[];
   schedules: (Schedule & { nextDue: number })[];
   webhooks: { id: string; workflow: string }[];
 }

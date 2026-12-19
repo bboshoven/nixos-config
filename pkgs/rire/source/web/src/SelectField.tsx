@@ -8,12 +8,15 @@ export default function SelectField(props: {
   label: string;
   options: SelectOption[];
   value?: string;
+  defaultValue?: string;
   onChange?: (value: string) => void;
   disabled?: boolean;
   required?: boolean;
   compact?: boolean;
 }) {
-  const [value, setValue] = createSignal(() => props.options[0]?.value ?? '');
+  const [value, setValue] = createSignal(
+    () => props.defaultValue ?? props.options[0]?.value ?? '',
+  );
   return (
     <Select<SelectOption>
       class={props.compact ? 'max-w-[65%]' : 'field'}

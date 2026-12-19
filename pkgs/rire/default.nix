@@ -2,10 +2,10 @@
 
 buildNpmPackage {
   pname = "rire";
-  version = "0.2.0";
+  version = "0.3.0";
   src = ./source;
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-BoQmRU6Fly9dpDjtno+2TGHrToiphSaK95KRCxVPqvU=";
+  npmDepsHash = "sha256-7YzddT/FAQEErmRZnA5JNC1UR3X9tkcNZ1jUWyJdJzY=";
   npmFlags = [ "--ignore-scripts" ];
   nativeBuildInputs = [ makeWrapper ];
   # The SQLite and frontend build addons ship native Linux binaries.

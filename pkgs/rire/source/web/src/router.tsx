@@ -7,6 +7,7 @@ import {
   ConfigurePage,
   ConfigurationOverview,
   CreateConfiguration,
+  EditConfiguration,
   NotFound,
 } from './screens';
 
@@ -50,6 +51,18 @@ export const Router = createRouter({
             {
               path: '/webhooks/new',
               component: () => <CreateConfiguration kind="webhooks" />,
+            },
+            {
+              path: '/workflows/:id/edit',
+              component: () => <EditConfiguration kind="workflows" />,
+            },
+            {
+              path: '/schedules/:id/edit',
+              component: () => <EditConfiguration kind="schedules" />,
+            },
+            {
+              path: '/webhooks/:id/edit',
+              component: () => <EditConfiguration kind="webhooks" />,
             },
           ],
         },

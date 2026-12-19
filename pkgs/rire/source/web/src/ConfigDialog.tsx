@@ -22,6 +22,7 @@ function Field(props: {
   min?: number;
   max?: number;
   placeholder?: string;
+  readOnly?: boolean;
 }) {
   return (
     <TextField
@@ -29,6 +30,7 @@ function Field(props: {
       name={props.name}
       defaultValue={props.value ?? ''}
       required={props.required !== false}
+      readOnly={props.readOnly ?? false}
     >
       <TextField.Label class="field-label">{props.label}</TextField.Label>
       <Show
@@ -57,10 +59,18 @@ function Field(props: {
 export default function ConfigDialog(props: {
   kind: ConfigKind;
   config: Configuration;
+  item?: Configuration[ConfigKind][number];
   api: Api;
   onClose: () => void;
   onCreated: (kind: ConfigKind, id: string) => Promise<void>;
 }) {
+  const editing = () => !!props.item;
+  const workflow = () =>
+    props.item && 'instructions' in props.item ? props.item : undefined;
+  const schedule = () =>
+    props.item && 'cron' in props.item ? props.item : undefined;
+  const trigger = () =>
+    props.item && 'workflow' in props.item ? props.item : undefined;
   const returnFocus = document.activeElement;
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal('');
@@ -89,6 +99,15 @@ export default function ConfigDialog(props: {
         for (const key of ['maxSteps', 'stepTimeoutSeconds', 'maxRunSeconds'])
           data[key] = Number(data[key]);
         if (!String(data.model).trim()) delete data.model;
+        for (const key of ['variables', 'secrets']) {
+          try {
+            data[key] = JSON.parse(String(data[key] || '{}'));
+          } catch {
+            throw new Error(
+              `${key === 'variables' ? 'Variables' : 'Secret references'} must be valid JSON.`,
+            );
+          }
+        }
       }
       if (props.kind === 'schedules') {
         try {
@@ -98,17 +117,19 @@ export default function ConfigDialog(props: {
         }
       }
       const result = await props.api<{ item: { id: string }; secret?: string }>(
-        '/v1/config/' + props.kind,
+        '/v1/config/' +
+          props.kind +
+          (editing() ? '/' + encodeURIComponent(props.item!.id) : ''),
         {
-          method: 'POST',
+          method: editing() ? 'PUT' : 'POST',
           body: JSON.stringify(data),
         },
       );
       // Preserve one-time credentials even if refreshing configuration fails.
-      if (props.kind === 'webhooks')
+      if (props.kind === 'webhooks' && !editing())
         setCredentials({ id: result.item.id, secret: result.secret! });
       await props.onCreated(props.kind, result.item.id);
-      if (props.kind !== 'webhooks') {
+      if (props.kind !== 'webhooks' || editing()) {
         completed = true;
         props.onClose();
       }
@@ -143,7 +164,7 @@ export default function ConfigDialog(props: {
             <form onSubmit={submit}>
               <div class="flex items-center justify-between gap-3">
                 <Dialog.Title class="text-xl font-semibold">
-                  Add {names[props.kind]}
+                  {editing() ? 'Edit' : 'Add'} {names[props.kind]}
                 </Dialog.Title>
                 <Button
                   type="button"
@@ -160,6 +181,8 @@ export default function ConfigDialog(props: {
                   <Field
                     name="id"
                     label="ID"
+                    value={props.item?.id}
+                    readOnly={editing()}
                     placeholder={
                       props.kind === 'workflows'
                         ? 'workspace-review'
@@ -175,6 +198,7 @@ export default function ConfigDialog(props: {
                         <SelectField
                           name="workflow"
                           label="Workflow"
+                          defaultValue={trigger()?.workflow}
                           required
                           options={props.config.workflows.map((workflow) => ({
                             value: workflow.id,
@@ -185,48 +209,59 @@ export default function ConfigDialog(props: {
                           when={props.kind === 'schedules'}
                           fallback={
                             <p class="my-3 text-sm text-muted">
-                              A bearer secret will be generated when you create
-                              this webhook.
+                              {editing()
+                                ? 'The webhook URL and bearer secret stay the same.'
+                                : 'A bearer secret will be generated when you create this webhook.'}
                             </p>
                           }
                         >
                           <Field
                             name="cron"
                             label="Cron expression"
+                            value={schedule()?.cron}
                             placeholder="0 9 * * 1-5"
                           />
                           <Field
                             name="timezone"
                             label="Timezone"
                             value={
-                              Intl.DateTimeFormat().resolvedOptions()
-                                .timeZone || 'UTC'
+                              schedule()?.timezone ??
+                              (Intl.DateTimeFormat().resolvedOptions()
+                                .timeZone ||
+                                'UTC')
                             }
                           />
                           <Field
                             name="input"
                             label="Trigger input (JSON)"
                             type="textarea"
-                            value="{}"
+                            value={JSON.stringify(
+                              schedule()?.input ?? {},
+                              null,
+                              2,
+                            )}
                           />
                         </Show>
                       </>
                     }
                   >
-                    <Field name="name" label="Name" />
+                    <Field name="name" label="Name" value={workflow()?.name} />
                     <Field
                       name="instructions"
                       label="Instructions"
+                      value={workflow()?.instructions}
                       type="textarea"
                     />
                     <Field
                       name="workingDirectory"
                       label="Workspace directory"
+                      value={workflow()?.workingDirectory}
                       placeholder="/srv/workspaces/my-project"
                     />
                     <SelectField
                       name="sandbox"
                       label="Workspace permissions"
+                      defaultValue={workflow()?.sandbox}
                       options={[
                         { value: 'read-only', label: 'Read only' },
                         {
@@ -238,14 +273,38 @@ export default function ConfigDialog(props: {
                     <Field
                       name="model"
                       label="Model (optional)"
+                      value={workflow()?.model}
                       required={false}
                       placeholder="Use the runner default"
                     />
                     <Field
+                      name="variables"
+                      label="Variables (JSON, non-sensitive values)"
+                      type="textarea"
+                      value={JSON.stringify(
+                        workflow()?.variables ?? {},
+                        null,
+                        2,
+                      )}
+                    />
+                    <Field
+                      name="secrets"
+                      label="Secret references (JSON)"
+                      type="textarea"
+                      value={JSON.stringify(workflow()?.secrets ?? {}, null, 2)}
+                      placeholder={
+                        '{"GITHUB_TOKEN":{"env":"RIRE_GITHUB_TOKEN"}}'
+                      }
+                    />
+                    <p class="text-sm text-muted">
+                      Use environment names or absolute file paths, never secret
+                      values. Secrets are loaded when each step runs.
+                    </p>
+                    <Field
                       name="maxSteps"
                       label="Maximum steps"
                       type="number"
-                      value="8"
+                      value={String(workflow()?.maxSteps ?? 8)}
                       min={1}
                       max={100}
                     />
@@ -253,7 +312,7 @@ export default function ConfigDialog(props: {
                       name="stepTimeoutSeconds"
                       label="Step timeout (seconds)"
                       type="number"
-                      value="300"
+                      value={String(workflow()?.stepTimeoutSeconds ?? 300)}
                       min={1}
                       max={3600}
                     />
@@ -261,7 +320,7 @@ export default function ConfigDialog(props: {
                       name="maxRunSeconds"
                       label="Maximum active runtime (seconds)"
                       type="number"
-                      value="1800"
+                      value={String(workflow()?.maxRunSeconds ?? 1800)}
                       min={1}
                       max={86400}
                     />
@@ -310,7 +369,13 @@ export default function ConfigDialog(props: {
                         !props.config.workflows.length)
                     }
                   >
-                    {saving() ? 'Creating…' : `Create ${names[props.kind]}`}
+                    {saving()
+                      ? editing()
+                        ? 'Saving…'
+                        : 'Creating…'
+                      : editing()
+                        ? 'Save changes'
+                        : `Create ${names[props.kind]}`}
                   </Button>
                 </Show>
                 <Button

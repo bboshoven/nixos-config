@@ -1,7 +1,7 @@
 import { Button } from '@kobalte/core/button';
 import { TextField } from '@kobalte/core/text-field';
 import { createEffect, For, Show } from 'solid-js';
-import { useLocation, useNavigate } from '@solidjs/router';
+import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import SelectField from './SelectField';
 import Conversation, { NewConversation } from './Conversation';
@@ -486,6 +486,41 @@ export function CreateConfiguration(props: { kind: ConfigKind }) {
         onClose={() => navigate('/configure/' + props.kind)}
         onCreated={configCreated}
       />
+    </>
+  );
+}
+
+export function EditConfiguration(props: { kind: ConfigKind }) {
+  const { config, api, configCreated } = useApp();
+  const params = useParams();
+  const navigate = useNavigate();
+  const item = () =>
+    config()![props.kind].find((item) => item.id === params.id);
+  return (
+    <>
+      <ConfigurationOverview kind={props.kind} />
+      <Show
+        when={item()}
+        fallback={
+          <p class="mt-4 text-sm" role="alert">
+            This definition could not be found.{' '}
+            <a class="quiet" href={'/configure/' + props.kind}>
+              Back to {sectionNames[props.kind].toLowerCase()}
+            </a>
+          </p>
+        }
+      >
+        {(item) => (
+          <ConfigDialog
+            kind={props.kind}
+            config={config()!}
+            item={item()}
+            api={api}
+            onClose={() => navigate('/configure/' + props.kind)}
+            onCreated={configCreated}
+          />
+        )}
+      </Show>
     </>
   );
 }

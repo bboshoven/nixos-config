@@ -107,8 +107,7 @@ export function createApp(options: {
   const { store, runner, config, token, mode } = options;
   const additions = store.configAdditions();
   const deletions = store.configDeletions();
-  // File definitions take precedence unless deleted through the interface.
-  // A new addition can reuse a deleted file definition's ID.
+  // Saved edits/deletions suppress file definitions with the same ID.
   const merged = Object.fromEntries(
     (['workflows', 'schedules', 'webhooks'] as const).map((kind) => [
       kind,
@@ -144,7 +143,7 @@ export function createApp(options: {
         path === '/' ||
         path === '/login' ||
         /^\/runs\/[a-f0-9-]+\/?$/.test(path) ||
-        /^\/configure(?:\/(?:workflows|schedules|webhooks)(?:\/new)?)?\/?$/.test(
+        /^\/configure(?:\/(?:workflows|schedules|webhooks)(?:\/new|\/[a-zA-Z0-9_-]+\/edit)?)?\/?$/.test(
           path,
         );
       if (
@@ -226,16 +225,7 @@ export function createApp(options: {
       if (req.method === 'GET' && path === '/v1/config') {
         json(res, 200, {
           mode,
-          workflows: config.workflows.map(
-            ({ id, name, instructions, sandbox, maxSteps, maxRunSeconds }) => ({
-              id,
-              name,
-              instructions,
-              sandbox,
-              maxSteps,
-              maxRunSeconds,
-            }),
-          ),
+          workflows: config.workflows,
           schedules: store.scheduleInfo(),
           webhooks: config.webhooks.map(({ id, workflow }) => ({
             id,
@@ -251,6 +241,53 @@ export function createApp(options: {
         /^\/v1\/config\/(workflows|schedules|webhooks)\/([a-zA-Z0-9_-]+)$/.exec(
           path,
         );
+      if (req.method === 'PUT' && deleteRoute) {
+        const kind = deleteRoute[1] as keyof Config;
+        const id = deleteRoute[2]!;
+        const existing = config[kind].find((item) => item.id === id);
+        if (!existing) throw new HttpError(404, 'Configuration item not found');
+        const data = await body(req);
+        object(data);
+        if (data.id !== undefined && data.id !== id)
+          throw new HttpError(400, 'Configuration IDs cannot be changed');
+        if (kind === 'webhooks' && ('secret' in data || 'secretEnv' in data))
+          throw new HttpError(
+            400,
+            'Editing a webhook preserves its existing credential',
+          );
+        const candidate =
+          kind === 'webhooks'
+            ? { ...existing, workflow: data.workflow }
+            : { ...data, id };
+        let updated: Config;
+        try {
+          updated = parseConfig(
+            {
+              ...config,
+              [kind]: config[kind].map((item) =>
+                item.id === id ? candidate : item,
+              ),
+            },
+            options.configPath ?? resolve('config.json'),
+            true,
+          );
+        } catch (e) {
+          throw new HttpError(
+            400,
+            e instanceof Error ? e.message : 'Invalid configuration',
+          );
+        }
+        const item = updated[kind].find((item) => item.id === id)!;
+        store.transaction(() => {
+          store.updateConfig(kind, item);
+          if (kind === 'schedules') store.syncSchedules(updated.schedules);
+        });
+        Object.assign(config, updated);
+        json(res, 200, {
+          item: kind === 'webhooks' ? { id, workflow: data.workflow } : item,
+        });
+        return;
+      }
       if (req.method === 'DELETE' && deleteRoute) {
         const kind = deleteRoute[1] as keyof Config;
         const id = deleteRoute[2]!;

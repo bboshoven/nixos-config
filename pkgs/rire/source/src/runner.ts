@@ -1,6 +1,7 @@
 import type { Agent } from './agent.js';
 import type { Workflow } from './config.js';
 import { Store } from './store.js';
+import { resolveWorkflowEnvironment } from './environment.js';
 
 export class Runner {
   private busy = false;
@@ -26,23 +27,37 @@ export class Runner {
         () => controller.abort(new Error('Execution time limit reached')),
         budget,
       );
+      let redact = (text: string) => text;
       try {
+        const resolved = await resolveWorkflowEnvironment(workflow);
+        redact = resolved.redact;
+        if (controller.signal.aborted) throw controller.signal.reason;
         const result = await this.agent.run({
-          workflow,
-          prompt: job.pending_prompt,
+          workflow: {
+            ...workflow,
+            instructions: redact(workflow.instructions),
+          },
+          environment: resolved.env,
+          prompt: redact(job.pending_prompt),
           images: this.store.imageInputs(job.id, job.step_count),
           threadId: job.thread_id,
           step: job.step_count,
           signal: controller.signal,
-          onThread: (id) => this.store.saveThread(job.id, id),
+          onThread: (id) => this.store.saveThread(job.id, redact(id)),
         });
         if (controller.signal.aborted) throw controller.signal.reason;
-        this.store.complete(job.id, result);
+        this.store.complete(job.id, {
+          ...result,
+          summary: redact(result.summary),
+          next_prompt:
+            result.next_prompt === null ? null : redact(result.next_prompt),
+          question: result.question === null ? null : redact(result.question),
+        });
       } catch (e) {
         const reason = controller.signal.aborted ? controller.signal.reason : e;
         this.store.fail(
           job.id,
-          reason instanceof Error ? reason.message : String(reason),
+          redact(reason instanceof Error ? reason.message : String(reason)),
         );
       } finally {
         clearTimeout(timer);

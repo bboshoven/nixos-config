@@ -392,6 +392,24 @@ export class Store {
   configDeletions() {
     return this.db.select().from(configDeletions).all();
   }
+  updateConfig(kind: keyof Config, item: Config[keyof Config][number]): void {
+    this.transaction(() => {
+      // Suppress a file definition so the saved edit wins on restart too.
+      this.db
+        .insert(configDeletions)
+        .values({ kind, id: item.id })
+        .onConflictDoNothing()
+        .run();
+      this.db
+        .insert(configAdditions)
+        .values({ kind, id: item.id, definition: JSON.stringify(item) })
+        .onConflictDoUpdate({
+          target: [configAdditions.kind, configAdditions.id],
+          set: { definition: JSON.stringify(item) },
+        })
+        .run();
+    });
+  }
   deleteConfig(kind: keyof Config, id: string): void {
     this.transaction(() => {
       this.db
