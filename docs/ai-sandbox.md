@@ -56,10 +56,15 @@ guest configuration to change workflows or add schedules and webhooks.
 
 The package source is a snapshot in `pkgs/rire/source`, so the flake builds
 without access to the workstation's sibling checkout. To update it, copy
-`package.json`, `package-lock.json`, `tsconfig.json`, `src/`, and `public/` from
+`package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`,
+`drizzle.config.ts`, `src/`, `web/`, and `drizzle/` from
 the rire checkout there, update `npmDepsHash` if the lockfile changes, and
 rebuild `home-server-1`. The application supports `CODEX_PATH` so the service
-uses the guest's working Nix-packaged CLI instead of an npm binary.
+uses the guest's working Nix-packaged CLI instead of an npm binary. The package
+builds the frontend into `dist/web/` and includes `drizzle/` for automatic SQLite
+migrations. The service saves a database snapshot in `/var/lib/rire/backups/`
+before each new package starts. A package rollback does not reverse database
+migrations; restore the corresponding snapshot with the service stopped if needed.
 
 Rire listens on `192.168.83.2:8787`. The host's existing boundary prevents
 unsolicited forwarded ingress. The guest uses `services.rire.authMode = "proxy"`:

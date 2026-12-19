@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #172b32;
+  --color-muted: #61747c;
+  --color-line: #e0e8e7;
+  --color-wash: #f1f6f3;
+  --color-accent: #28664d;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply m-0 bg-white font-sans text-ink antialiased;
+  }
+  button {
+    @apply cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+  }
+  textarea {
+    @apply resize-y;
+  }
+}
+
+@layer components {
+  .dialog-overlay {
+    @apply fixed inset-0 z-40 bg-ink/40;
+  }
+  .dialog-positioner {
+    @apply pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4;
+  }
+  .dialog-content {
+    @apply pointer-events-auto max-h-[88dvh] w-full max-w-[560px] overflow-auto rounded-2xl border border-line bg-white p-6 text-ink shadow-xl;
+  }
+  .select-trigger {
+    @apply flex w-full items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .select-content {
+    @apply z-50 min-w-[var(--kb-popper-anchor-width)] rounded-lg border border-line bg-white text-ink shadow-lg;
+  }
+  .select-item {
+    @apply flex cursor-pointer items-center justify-between gap-4 rounded-md px-3 py-2 text-sm outline-none;
+  }
+  .select-item[data-highlighted] {
+    @apply bg-wash text-accent;
+  }
+
+  .primary {
+    @apply rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d503b];
+  }
+  .quiet {
+    @apply rounded-lg px-3 py-2 text-sm text-muted hover:bg-wash hover:text-ink;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold tracking-[0.13em] text-muted;
+  }
+  .brand-mark {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-xl font-bold text-white;
+  }
+  .field {
+    @apply my-3.5 block;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-[#cddbdc] bg-white p-2.5 text-sm text-ink;
+  }
+  .message {
+    @apply mb-6 whitespace-pre-wrap text-[15px] leading-relaxed wrap-anywhere;
+  }
+  .message-meta {
+    @apply mb-2 whitespace-normal text-xs font-semibold tracking-wide text-muted;
+  }
+  .badge {
+    @apply rounded-full bg-wash px-3 py-1 text-xs font-medium text-accent;
+  }
+  .badge[data-status='running'],
+  .badge[data-status='queued'] {
+    @apply bg-blue-50 text-blue-700;
+  }
+  .badge[data-status='waiting'] {
+    @apply bg-amber-50 text-amber-800;
+  }
+  .badge[data-status='failed'],
+  .badge[data-status='limited'],
+  .badge[data-status='interrupted'] {
+    @apply bg-orange-50 text-orange-800;
+  }
+}

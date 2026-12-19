@@ -45,6 +45,17 @@ in {
         DATABASE_PATH = "/var/lib/rire/runner.db";
       };
       preStart = ''
+        # Retain an offline snapshot before this package can migrate the database.
+        backup=/var/lib/rire/backups/${builtins.baseNameOf (toString cfg.package)}.db
+        if [ -f /var/lib/rire/runner.db ] && [ ! -e "$backup" ]; then
+          install -d -m 0700 /var/lib/rire/backups
+          ${pkgs.nodejs_24}/bin/node --input-type=module - "$backup" <<'JS'
+        import { DatabaseSync } from 'node:sqlite';
+        const db = new DatabaseSync('/var/lib/rire/runner.db');
+        try { db.prepare('VACUUM INTO ?').run(process.argv[2]); }
+        finally { db.close(); }
+        JS
+        fi
         if [ ! -s /var/lib/rire/environment ]; then
           umask 077
           ${pkgs.nodejs_24}/bin/node -e 'console.log("API_TOKEN=" + require("node:crypto").randomBytes(32).toString("hex"))' > /var/lib/rire/environment

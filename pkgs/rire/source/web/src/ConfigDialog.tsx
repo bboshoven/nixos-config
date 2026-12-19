@@ -1,0 +1,331 @@
+import { useBeforeLeave } from '@solidjs/router';
+import { Button } from '@kobalte/core/button';
+import { createSignal, Show } from 'solid-js';
+import { Dialog } from '@kobalte/core/dialog';
+import { TextField } from '@kobalte/core/text-field';
+import SelectField from './SelectField';
+import type { Api } from './api';
+import { errorMessage, type ConfigKind, type Configuration } from './types';
+
+const names = {
+  workflows: 'workflow',
+  schedules: 'schedule',
+  webhooks: 'webhook',
+};
+
+function Field(props: {
+  name: string;
+  label: string;
+  type?: string;
+  value?: string;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  placeholder?: string;
+}) {
+  return (
+    <TextField
+      class="field"
+      name={props.name}
+      defaultValue={props.value ?? ''}
+      required={props.required !== false}
+    >
+      <TextField.Label class="field-label">{props.label}</TextField.Label>
+      <Show
+        when={props.type === 'textarea'}
+        fallback={
+          <TextField.Input
+            class="field-input"
+            type={props.type ?? 'text'}
+            min={props.min}
+            max={props.max}
+            placeholder={props.placeholder}
+            pattern={props.name === 'id' ? '[a-zA-Z0-9_-]{1,64}' : undefined}
+            maxlength={props.name === 'id' ? 64 : undefined}
+          />
+        }
+      >
+        <TextField.TextArea
+          class="field-input min-h-24"
+          placeholder={props.placeholder}
+        />
+      </Show>
+    </TextField>
+  );
+}
+
+export default function ConfigDialog(props: {
+  kind: ConfigKind;
+  config: Configuration;
+  api: Api;
+  onClose: () => void;
+  onCreated: (kind: ConfigKind, id: string) => Promise<void>;
+}) {
+  const returnFocus = document.activeElement;
+  const [saving, setSaving] = createSignal(false);
+  const [error, setError] = createSignal('');
+  const [credentials, setCredentials] = createSignal<{
+    id: string;
+    secret: string;
+  }>();
+  let completed = false;
+  useBeforeLeave((event) => {
+    const loggingOut =
+      typeof event.to === 'string' && event.to.startsWith('/login');
+    if (saving() && !completed && !loggingOut) event.preventDefault();
+  });
+  const close = () => {
+    if (!saving()) props.onClose();
+  };
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving() || credentials()) return;
+    const formData = new FormData(event.currentTarget as HTMLFormElement);
+    setSaving(true);
+    setError('');
+    try {
+      const data: Record<string, unknown> = Object.fromEntries(formData);
+      if (props.kind === 'workflows') {
+        for (const key of ['maxSteps', 'stepTimeoutSeconds', 'maxRunSeconds'])
+          data[key] = Number(data[key]);
+        if (!String(data.model).trim()) delete data.model;
+      }
+      if (props.kind === 'schedules') {
+        try {
+          data.input = JSON.parse(String(data.input));
+        } catch {
+          throw new Error('Trigger input must be valid JSON.');
+        }
+      }
+      const result = await props.api<{ item: { id: string }; secret?: string }>(
+        '/v1/config/' + props.kind,
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        },
+      );
+      // Preserve one-time credentials even if refreshing configuration fails.
+      if (props.kind === 'webhooks')
+        setCredentials({ id: result.item.id, secret: result.secret! });
+      await props.onCreated(props.kind, result.item.id);
+      if (props.kind !== 'webhooks') {
+        completed = true;
+        props.onClose();
+      }
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay class="dialog-overlay" />
+        <div class="dialog-positioner">
+          <Dialog.Content
+            class="dialog-content"
+            onEscapeKeyDown={(event) => {
+              if (saving()) event.preventDefault();
+            }}
+            onPointerDownOutside={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (returnFocus instanceof HTMLElement && returnFocus.isConnected)
+                returnFocus.focus();
+            }}
+          >
+            <form onSubmit={submit}>
+              <div class="flex items-center justify-between gap-3">
+                <Dialog.Title class="text-xl font-semibold">
+                  Add {names[props.kind]}
+                </Dialog.Title>
+                <Button
+                  type="button"
+                  class="quiet"
+                  aria-label="Close"
+                  disabled={saving()}
+                  onClick={close}
+                >
+                  ✕
+                </Button>
+              </div>
+              <Show when={!credentials()}>
+                <fieldset disabled={saving()}>
+                  <Field
+                    name="id"
+                    label="ID"
+                    placeholder={
+                      props.kind === 'workflows'
+                        ? 'workspace-review'
+                        : props.kind === 'schedules'
+                          ? 'daily-review'
+                          : 'ci-failure'
+                    }
+                  />
+                  <Show
+                    when={props.kind === 'workflows'}
+                    fallback={
+                      <>
+                        <SelectField
+                          name="workflow"
+                          label="Workflow"
+                          required
+                          options={props.config.workflows.map((workflow) => ({
+                            value: workflow.id,
+                            label: workflow.name,
+                          }))}
+                        />
+                        <Show
+                          when={props.kind === 'schedules'}
+                          fallback={
+                            <p class="my-3 text-sm text-muted">
+                              A bearer secret will be generated when you create
+                              this webhook.
+                            </p>
+                          }
+                        >
+                          <Field
+                            name="cron"
+                            label="Cron expression"
+                            placeholder="0 9 * * 1-5"
+                          />
+                          <Field
+                            name="timezone"
+                            label="Timezone"
+                            value={
+                              Intl.DateTimeFormat().resolvedOptions()
+                                .timeZone || 'UTC'
+                            }
+                          />
+                          <Field
+                            name="input"
+                            label="Trigger input (JSON)"
+                            type="textarea"
+                            value="{}"
+                          />
+                        </Show>
+                      </>
+                    }
+                  >
+                    <Field name="name" label="Name" />
+                    <Field
+                      name="instructions"
+                      label="Instructions"
+                      type="textarea"
+                    />
+                    <Field
+                      name="workingDirectory"
+                      label="Workspace directory"
+                      placeholder="/srv/workspaces/my-project"
+                    />
+                    <SelectField
+                      name="sandbox"
+                      label="Workspace permissions"
+                      options={[
+                        { value: 'read-only', label: 'Read only' },
+                        {
+                          value: 'workspace-write',
+                          label: 'Allow workspace writes',
+                        },
+                      ]}
+                    />
+                    <Field
+                      name="model"
+                      label="Model (optional)"
+                      required={false}
+                      placeholder="Use the runner default"
+                    />
+                    <Field
+                      name="maxSteps"
+                      label="Maximum steps"
+                      type="number"
+                      value="8"
+                      min={1}
+                      max={100}
+                    />
+                    <Field
+                      name="stepTimeoutSeconds"
+                      label="Step timeout (seconds)"
+                      type="number"
+                      value="300"
+                      min={1}
+                      max={3600}
+                    />
+                    <Field
+                      name="maxRunSeconds"
+                      label="Maximum active runtime (seconds)"
+                      type="number"
+                      value="1800"
+                      min={1}
+                      max={86400}
+                    />
+                  </Show>
+                </fieldset>
+              </Show>
+              <p class="my-3 text-sm text-red-800" role="alert">
+                {error()}
+              </p>
+              <Show when={credentials()}>
+                {(value) => (
+                  <div class="my-4 rounded-lg bg-wash p-3">
+                    <p class="text-sm leading-relaxed">
+                      Webhook created. Copy this bearer secret now; it is only
+                      shown once.
+                    </p>
+                    <label class="field">
+                      <span class="field-label">Webhook URL</span>
+                      <input
+                        class="field-input font-mono"
+                        readonly
+                        value={`${location.origin}/v1/webhooks/${value().id}`}
+                      />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Bearer secret</span>
+                      <input
+                        class="field-input font-mono"
+                        readonly
+                        autocomplete="off"
+                        spellcheck={false}
+                        value={value().secret}
+                      />
+                    </label>
+                  </div>
+                )}
+              </Show>
+              <div class="mt-4 flex gap-2">
+                <Show when={!credentials()}>
+                  <Button
+                    class="primary"
+                    type="submit"
+                    disabled={
+                      saving() ||
+                      (props.kind !== 'workflows' &&
+                        !props.config.workflows.length)
+                    }
+                  >
+                    {saving() ? 'Creating…' : `Create ${names[props.kind]}`}
+                  </Button>
+                </Show>
+                <Button
+                  class="quiet"
+                  type="button"
+                  disabled={saving()}
+                  onClick={close}
+                >
+                  {credentials() ? 'Done' : 'Cancel'}
+                </Button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </div>
+      </Dialog.Portal>
+    </Dialog>
+  );
+}
