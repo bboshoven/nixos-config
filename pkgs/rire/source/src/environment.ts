@@ -10,6 +10,7 @@ const reserved =
 const maxBytes = 65536;
 
 export function parseWorkflowEnvironment(raw: {
+  id?: unknown;
   variables?: unknown;
   secrets?: unknown;
 }): {
@@ -21,15 +22,26 @@ export function parseWorkflowEnvironment(raw: {
     secrets?: Record<string, SecretReference>;
   } = {};
   const names = new Set<string>();
+  const context =
+    typeof raw.id === 'string' ? `Workflow ${JSON.stringify(raw.id)}: ` : '';
   for (const kind of ['variables', 'secrets'] as const) {
     const entries = raw[kind];
     if (entries === undefined) continue;
     if (!entries || typeof entries !== 'object' || Array.isArray(entries))
       throw new Error(`Workflow ${kind} must be an object`);
     for (const [name, value] of Object.entries(entries)) {
-      if (!namePattern.test(name) || reserved.test(name) || names.has(name))
+      const label = `${kind === 'variables' ? 'Variable' : 'Secret'} name ${JSON.stringify(name)}`;
+      if (!namePattern.test(name))
         throw new Error(
-          'Workflow environment names must be unique, uppercase, and not reserved',
+          `${context}${label} must start with an uppercase letter or underscore and contain only uppercase letters, digits, and underscores`,
+        );
+      if (reserved.test(name))
+        throw new Error(
+          `${context}${label} is reserved for the runner; use a different destination name, such as SERVICE_TOKEN`,
+        );
+      if (names.has(name))
+        throw new Error(
+          `${context}${label} is defined in both variables and secrets; keep it in only one`,
         );
       names.add(name);
       if (kind === 'variables') {

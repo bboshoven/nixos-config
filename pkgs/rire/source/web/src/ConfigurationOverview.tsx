@@ -107,7 +107,9 @@ export default function ConfigurationOverview(props: { kind: ConfigKind }) {
                           {w().instructions}
                         </p>
                         <p class="mt-3 text-xs text-muted">
-                          {w().sandbox} · Up to {w().maxSteps} steps ·{' '}
+                          {w().sandbox} · Network{' '}
+                          {w().networkAccess ? 'allowed' : 'blocked'} · Up to{' '}
+                          {w().maxSteps} steps ·{' '}
                           {Math.round(w().maxRunSeconds / 60)} min active
                           runtime
                         </p>

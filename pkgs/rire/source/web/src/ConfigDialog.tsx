@@ -98,6 +98,7 @@ export default function ConfigDialog(props: {
       if (props.kind === 'workflows') {
         for (const key of ['maxSteps', 'stepTimeoutSeconds', 'maxRunSeconds'])
           data[key] = Number(data[key]);
+        data.networkAccess = data.networkAccess === 'true';
         if (!String(data.model).trim()) delete data.model;
         for (const key of ['variables', 'secrets']) {
           try {
@@ -270,6 +271,20 @@ export default function ConfigDialog(props: {
                         },
                       ]}
                     />
+                    <SelectField
+                      name="networkAccess"
+                      label="Network access"
+                      defaultValue={String(workflow()?.networkAccess ?? false)}
+                      options={[
+                        { value: 'false', label: 'Blocked (default)' },
+                        { value: 'true', label: 'Allow network access' },
+                      ]}
+                    />
+                    <p class="text-sm text-muted">
+                      Requires Allow workspace writes. Connections follow the
+                      server’s firewall rules. Changes apply to new runs;
+                      existing runs keep their saved permissions.
+                    </p>
                     <Field
                       name="model"
                       label="Model (optional)"
@@ -281,6 +296,7 @@ export default function ConfigDialog(props: {
                       name="variables"
                       label="Variables (JSON, non-sensitive values)"
                       type="textarea"
+                      placeholder={'{"PROJECT_NAME":"rire"}'}
                       value={JSON.stringify(
                         workflow()?.variables ?? {},
                         null,
@@ -297,8 +313,11 @@ export default function ConfigDialog(props: {
                       }
                     />
                     <p class="text-sm text-muted">
-                      Use environment names or absolute file paths, never secret
-                      values. Secrets are loaded when each step runs.
+                      Names must be uppercase, such as PROJECT_NAME or
+                      SERVICE_TOKEN, and appear in only one field. Leave both
+                      fields as {'{}'} if unused. Use environment names or
+                      absolute file paths, never secret values. Secrets are
+                      loaded when each step runs.
                     </p>
                     <Field
                       name="maxSteps"

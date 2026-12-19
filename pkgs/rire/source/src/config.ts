@@ -12,6 +12,7 @@ export interface Workflow {
   instructions: string;
   workingDirectory: string;
   sandbox: 'read-only' | 'workspace-write';
+  networkAccess?: boolean;
   model?: string;
   maxSteps: number;
   stepTimeoutSeconds: number;
@@ -96,6 +97,10 @@ export function parseConfig(
     const sandbox = w.sandbox ?? 'read-only';
     if (!['read-only', 'workspace-write'].includes(sandbox))
       throw new Error('Unsupported sandbox');
+    if (w.networkAccess !== undefined && typeof w.networkAccess !== 'boolean')
+      throw new Error('networkAccess must be a boolean');
+    if (w.networkAccess === true && sandbox !== 'workspace-write')
+      throw new Error('Network access requires Allow workspace writes');
     return {
       id: workflowId,
       name: String(w.name ?? workflowId),
@@ -104,6 +109,7 @@ export function parseConfig(
         resolve(dirname(path), w.workingDirectory),
       ),
       sandbox,
+      networkAccess: w.networkAccess ?? false,
       model: w.model,
       maxSteps: positive(w.maxSteps, 8, 100),
       stepTimeoutSeconds: positive(w.stepTimeoutSeconds, 300, 3600),

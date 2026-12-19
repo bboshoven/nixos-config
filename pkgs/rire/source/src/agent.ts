@@ -78,6 +78,8 @@ Workflow variables and credentials are available to commands through their envir
 export class CodexAgent implements Agent {
   constructor(private codexPathOverride?: string) {}
   async run(r: AgentRequest): Promise<Decision> {
+    if (r.workflow.networkAccess && r.workflow.sandbox !== 'workspace-write')
+      throw new Error('Network access requires Allow workspace writes');
     // Do not hand API/webhook tokens to commands through the inherited environment.
     const env: Record<string, string> = {};
     for (const key of [
@@ -108,7 +110,7 @@ export class CodexAgent implements Agent {
       workingDirectory: r.workflow.workingDirectory,
       sandboxMode: r.workflow.sandbox,
       approvalPolicy: 'never' as const,
-      networkAccessEnabled: false,
+      networkAccessEnabled: r.workflow.networkAccess ?? false,
       webSearchMode: 'disabled' as const,
       skipGitRepoCheck: true,
       ...(r.workflow.model ? { model: r.workflow.model } : {}),
