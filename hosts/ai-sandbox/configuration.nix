@@ -67,7 +67,7 @@
     home = "/home/agent";
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMy3/7d3Vx4pF/+yrfHJFtrIL+tmI7wreyjEqh05ICl6 boy@boy-desktop"
-    ];
+    ] ++ import ../../modules/system/agent-ssh-keys.nix;
   };
   services.openssh = {
     enable = true;
