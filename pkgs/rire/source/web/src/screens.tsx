@@ -7,7 +7,10 @@ import SelectField from './SelectField';
 import Conversation, { NewConversation } from './Conversation';
 import ConfigDialog from './ConfigDialog';
 import ConfigurationOverview, { sectionNames } from './ConfigurationOverview';
-export { default as ConfigurationOverview } from './ConfigurationOverview';
+export {
+  default as ConfigurationOverview,
+  ConfigurationLanding,
+} from './ConfigurationOverview';
 import { useApp } from './App';
 import { runLabel, type ConfigKind } from './types';
 
@@ -116,8 +119,8 @@ export function Workspace(props: { children?: JSX.Element }) {
     >
       {(configuration) => (
         <div class="flex h-dvh flex-col overflow-hidden min-[600px]:grid min-[600px]:grid-cols-[190px_minmax(0,1fr)] lg:grid-cols-[270px_minmax(0,1fr)]">
-          <aside class="flex shrink-0 items-center gap-2 border-b border-line bg-[#f8faf9] p-3 min-[600px]:flex-col min-[600px]:items-stretch min-[600px]:border-r min-[600px]:border-b-0 min-[600px]:p-5">
-            <div class="flex items-center gap-3 min-[600px]:mb-7">
+          <aside class="flex min-h-0 min-w-0 shrink-0 items-center gap-2 overflow-hidden border-b border-line bg-[#f8faf9] p-3 min-[600px]:flex-col min-[600px]:items-stretch min-[600px]:border-r min-[600px]:border-b-0 min-[600px]:p-5">
+            <div class="flex shrink-0 items-center gap-3 min-[600px]:mb-7">
               <div class="brand-mark">R</div>
               <div class="hidden min-[600px]:block">
                 <strong class="text-xl font-semibold">Relay</strong>
@@ -133,11 +136,11 @@ export function Workspace(props: { children?: JSX.Element }) {
             >
               ＋ New conversation
             </Button>
-            <div class="eyebrow mb-3 hidden justify-between min-[600px]:flex">
+            <div class="eyebrow mb-3 hidden shrink-0 justify-between min-[600px]:flex">
               RECENT RUNS <span>{jobs().length}</span>
             </div>
             <nav
-              class="min-h-0 flex-1 overflow-y-auto"
+              class="max-h-32 min-h-0 min-w-0 flex-1 overflow-y-auto min-[600px]:max-h-none"
               aria-label="Workflow runs"
             >
               <For each={jobs()}>
@@ -166,24 +169,20 @@ export function Workspace(props: { children?: JSX.Element }) {
                 )}
               </For>
             </nav>
-            <div class="mt-auto hidden border-t border-line pt-4 min-[600px]:block">
+            <div class="mt-auto hidden shrink-0 border-t border-line pt-4 min-[600px]:block">
               <p class="mb-2 text-[10px] font-semibold tracking-wider text-muted">
                 {configuration().mode === 'demo'
                   ? 'DEMO MODE · No model calls'
                   : 'CODEX MODE · Live execution'}
               </p>
               <nav aria-label="Manage configuration">
-                <For each={['workflows', 'schedules', 'webhooks'] as const}>
-                  {(kind) => (
-                    <Button
-                      class="quiet w-full text-left"
-                      as="a"
-                      href={'/configure/' + kind}
-                    >
-                      {sectionNames[kind]}
-                    </Button>
-                  )}
-                </For>
+                <Button
+                  class="quiet block w-full text-left"
+                  as="a"
+                  href="/configure"
+                >
+                  Configuration
+                </Button>
               </nav>
               <Show when={authMode() === 'token'}>
                 <Button class="quiet w-full text-left" onClick={disconnect}>
@@ -204,7 +203,7 @@ export function Workspace(props: { children?: JSX.Element }) {
                     : location.pathname.startsWith('/configure')
                       ? (sectionNames[
                           location.pathname.split('/')[2] as ConfigKind
-                        ] ?? 'Workflows')
+                        ] ?? 'Configuration')
                       : 'New conversation'}
                 </h2>
               </div>
@@ -446,15 +445,22 @@ export function RunPage() {
 export function ConfigurePage(props: { children?: JSX.Element }) {
   const location = useLocation();
   const active = (kind: ConfigKind) =>
-    location.pathname.startsWith('/configure/' + kind) ||
-    (kind === 'workflows' &&
-      location.pathname.replace(/\/$/, '') === '/configure');
+    location.pathname.startsWith('/configure/' + kind);
+  const isLanding = () => location.pathname.replace(/\/$/, '') === '/configure';
   return (
     <section class="min-h-0 flex-1 overflow-auto bg-[#f9fbfa] px-5 py-5 sm:px-9">
       <nav
         class="mb-7 flex flex-wrap gap-2 border-b border-line pb-4"
         aria-label="Configuration sections"
       >
+        <Button
+          as="a"
+          href="/configure"
+          class={['quiet', { 'bg-wash font-semibold': isLanding() }]}
+          aria-current={isLanding() ? 'page' : undefined}
+        >
+          Overview
+        </Button>
         <For each={['workflows', 'schedules', 'webhooks'] as const}>
           {(kind) => (
             <Button
