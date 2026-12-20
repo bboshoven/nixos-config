@@ -72,6 +72,7 @@ try {
   const guest = await namespace();
   const internet = await namespace();
   ip('link', 'set', 'lo', 'up');
+  ip('addr', 'add', '10.4.0.100/32', 'dev', 'lo');
   ip('link', 'add', 'vm-ai', 'type', 'veth', 'peer', 'name', 'guest0');
   ip('link', 'set', 'guest0', 'netns', String(guest));
   ip('addr', 'add', '192.168.83.1/30', 'dev', 'vm-ai');
@@ -91,18 +92,23 @@ try {
   inNamespace(guest, 'ip', ['addr', 'add', '192.168.83.6/32', 'dev', 'guest0']);
   ip('route', 'add', '192.168.83.6/32', 'dev', 'vm-ai');
   inNamespace(internet, 'ip', ['route', 'add', 'default', 'via', '203.0.113.1']);
-  for (const address of ['93.184.216.34', '10.4.0.100', '1.1.1.1']) {
+  for (const address of ['93.184.216.34', '10.1.0.10', '116.202.78.9', '10.4.0.101', '1.1.1.1']) {
     inNamespace(internet, 'ip', ['addr', 'add', `${address}/32`, 'dev', 'internet0']);
     ip('route', 'add', `${address}/32`, 'via', '203.0.113.2');
   }
   run('sysctl', ['-qw', 'net.ipv4.ip_forward=1']);
-  await listen(null, [['0.0.0.0', 443], ['::', 444]]);
+  await listen(null, [['0.0.0.0', 22], ['0.0.0.0', 443], ['::', 444]]);
   await listen(guest, [['0.0.0.0', 22]]);
   await listen(internet, [['93.184.216.34', 80], ['93.184.216.34', 443], ['93.184.216.34', 22],
-    ['93.184.216.34', 53], ['10.4.0.100', 443], ['1.1.1.1', 53]]);
+    ['93.184.216.34', 53], ['10.1.0.10', 22], ['10.1.0.10', 443],
+    ['116.202.78.9', 22], ['10.4.0.101', 22], ['1.1.1.1', 53]]);
 
   // Establish that the topology and listeners work before testing drops.
   probe(guest, '10.4.0.100', 443, true);
+  probe(guest, '10.4.0.100', 22, true);
+  probe(guest, '10.1.0.10', 22, true);
+  probe(guest, '116.202.78.9', 22, true);
+  probe(guest, '10.4.0.101', 22, true);
   probe(guest, '192.168.83.1', 443, true);
   probe(guest, 'fd00::1', 444, true);
   probe(internet, '192.168.83.2', 22, true);
@@ -117,6 +123,14 @@ try {
   probe(guest, '93.184.216.34', 22, false);
   probe(guest, '93.184.216.34', 53, false);
   probe(guest, '10.4.0.100', 443, false);
+  probe(guest, '10.4.0.100', 22, true);
+  probe(guest, '10.1.0.10', 22, true);
+  probe(guest, '116.202.78.9', 22, true);
+  probe(guest, '10.1.0.10', 443, false);
+  probe(guest, '10.4.0.101', 22, false);
+  probe(guest, '192.168.83.1', 22, false);
+  probe(guest, '10.4.0.100', 22, false, '192.168.83.6');
+  probe(guest, '10.1.0.10', 22, false, '192.168.83.6');
   probe(guest, '192.168.83.1', 443, false);
   probe(guest, '203.0.113.1', 443, false);
   probe(guest, 'fd00::1', 444, false);

@@ -5,7 +5,15 @@
     devenv
     bottles
     pdfarranger
-    chatgpt
+    (chatgpt.override {
+      # Use the app's bundled Codex rather than building a separate Rust CLI.
+      codex = null;
+      # The pinned Rust hook forces a system library unavailable to Tectonic.
+      tectonic-unwrapped = tectonic-unwrapped.overrideAttrs (old: {
+        dontCargoUseSystemLibs = true;
+        nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ cmake ];
+      });
+    })
     sieve-editor-gui
     curseforge
   ];

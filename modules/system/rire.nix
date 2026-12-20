@@ -31,7 +31,7 @@ in {
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
-      path = with pkgs; [ git ripgrep curl jq nodejs_24 python3 bash coreutils findutils gnugrep gnused gnutar gzip ];
+      path = with pkgs; [ openssh git ripgrep curl jq nodejs_24 python3 bash coreutils findutils gnugrep gnused gnutar gzip ];
       environment = {
         HOME = cfg.home;
         CODEX_HOME = "${cfg.home}/.codex";

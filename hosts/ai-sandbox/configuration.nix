@@ -81,6 +81,38 @@
       X11Forwarding = false;
     };
   };
+  programs.ssh = {
+    extraConfig = ''
+      Host boy-desktop
+        HostName 10.1.0.10
+        User agent
+      Host home-server-1
+        HostName 10.4.0.100
+        User agent
+      Host home-cloud-1
+        HostName c1.boshoven.dev
+        User agent
+      Host boy-desktop home-server-1 home-cloud-1
+        IdentityFile /home/agent/.ssh/id_ed25519
+        IdentitiesOnly yes
+        BatchMode yes
+        StrictHostKeyChecking yes
+    '';
+    knownHosts = {
+      boy-desktop = {
+        hostNames = [ "boy-desktop" "10.1.0.10" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBVZPYO53zDPoZbW4qq2DUwg93695Dyj68SGilJFdATN";
+      };
+      home-server-1 = {
+        hostNames = [ "home-server-1" "10.4.0.100" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOs3WGiXd1DE9QDA4kZW4+kmPQ/4WeUFhcXOyE3oXGQd";
+      };
+      home-cloud-1 = {
+        hostNames = [ "home-cloud-1" "c1.boshoven.dev" "116.202.78.9" ];
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBKB1Vtiv43g9aS0+RmGi7SUfIhnZnulfCSmsgpqvVLQ";
+      };
+    };
+  };
   security.sudo.enable = false;
   systemd.tmpfiles.rules = [ "d /home/agent/workspace 0700 agent users -" ];
 

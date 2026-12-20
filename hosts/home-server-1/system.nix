@@ -32,4 +32,9 @@
 
   virtualisation.aiSandbox.enable = true;
   virtualisation.aiSandbox.autostart = true;
+  virtualisation.aiSandbox.sshDestinations = [
+    "10.1.0.10" # boy-desktop
+    "10.4.0.100" # home-server-1
+    "116.202.78.9" # home-cloud-1 (c1.boshoven.dev)
+  ];
 }
