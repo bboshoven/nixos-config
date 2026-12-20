@@ -18,12 +18,17 @@ let
           198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/3
         }
       }
+      set ssh_destinations {
+        type ipv4_addr;
+        elements = { ${lib.concatStringsSep ", " cfg.sshDestinations} }
+      }
       chain input {
         type filter hook input priority -10; policy accept;
         iifname "${tap}" meta nfproto != ipv4 drop
         iifname "${tap}" ip saddr != ${guestAddress} drop
         # Only replies to connections initiated by the host (SSH/SCP).
         iifname "${tap}" ct state established,related accept
+        iifname "${tap}" ip daddr @ssh_destinations tcp dport 22 accept
         iifname "${tap}" drop
       }
       chain forward {
@@ -35,6 +40,8 @@ let
       chain guest_egress {
         meta nfproto != ipv4 drop
         ip saddr != ${guestAddress} drop
+        # Explicit SSH exceptions precede the private-network deny list.
+        ip daddr @ssh_destinations tcp dport 22 accept
         ip daddr @blocked_ipv4 drop
         # Internet HTTP(S) for Codex, Git HTTPS and package downloads.
         tcp dport { 80, 443 } accept
@@ -50,6 +57,11 @@ in
 
   options.virtualisation.aiSandbox = {
     enable = lib.mkEnableOption "the isolated Codex MicroVM";
+    sshDestinations = lib.mkOption {
+      type = lib.types.listOf (lib.types.strMatching "([0-9]{1,3}\\.){3}[0-9]{1,3}");
+      default = [];
+      description = "IPv4 destinations the guest may reach on TCP port 22, including host addresses.";
+    };
     autostart = lib.mkOption {
       type = lib.types.bool;
       default = false;

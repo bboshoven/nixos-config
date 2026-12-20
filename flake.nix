@@ -44,6 +44,9 @@
     curseforge,
     ...
     }@inputs: {
+      checks.x86_64-linux.agent-deployment = import ./tests/agent-deployment.nix {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      };
       nixosConfigurations = {
         "ai-sandbox" = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";

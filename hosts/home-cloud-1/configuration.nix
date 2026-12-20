@@ -24,12 +24,6 @@
   networking.hostId = "00000001";
 
   users.users.root.initialHashedPassword = "";
-  users.users.root.openssh.authorizedKeys.keys = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMy3/7d3Vx4pF/+yrfHJFtrIL+tmI7wreyjEqh05ICl6 boy@boy-desktop"];
-
-  services.openssh.enable = true;
-  services.openssh.settings = {
-    PermitRootLogin = "prohibit-password";
-  };
 
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];

@@ -12,22 +12,29 @@ controls whether it starts at boot. The host's resource limits and firewall
 addresses are derived from the separate guest configuration.
 
 The guest has its own kernel, root filesystem and writable Nix store. No host
-directories, credentials, SSH agents, container sockets or GPUs are shared.
+directories, SSH agents, container sockets or GPUs are shared. The existing
+agent SSH private key is explicitly copied into the guest for Rire.
 The `agent` user has no sudo access. Its authorized keys are configured in
-the guest host configuration; private keys remain outside the VM.
+the guest host configuration. The shared agent key also enables outbound SSH.
 The host VM service uses a private umask for its persistent disk and sockets.
 
 The host enforces the network boundary, independently of the guest firewall:
 
 - Public IPv4 TCP ports 80 and 443 are allowed for Codex, Git HTTPS and downloads.
 - DNS is allowed only to 1.1.1.1 and 9.9.9.9 on TCP/UDP port 53.
-- Private, link-local, loopback and other reserved IPv4 destinations are blocked.
-- New connections to host services, unsolicited forwarded ingress and all guest
+- SSH (TCP 22) is allowed only to `virtualisation.aiSandbox.sshDestinations`:
+  `10.1.0.10` (desktop), `10.4.0.100` (host), and `116.202.78.9` (cloud).
+- Other private, link-local, loopback and reserved IPv4 destinations are blocked.
+- Other new connections to host services, unsolicited forwarded ingress and all guest
   IPv6 traffic are blocked. The host can initiate SSH/SCP connections to the guest.
 
 This permits arbitrary public web destinations, not only OpenAI. Code and
 credentials placed inside the VM can be sent to those destinations. Use
 dedicated, limited credentials, and keep production secrets outside the guest.
+The deployed SSH exceptions grant command access as `agent` on the three
+machines. These accounts have separate homes
+and can request only an administrator-approved deployment; they cannot approve
+configurations or run arbitrary commands as root. See `docs/agent-ssh.md`.
 
 ## Deploy and connect
 
@@ -121,6 +128,33 @@ Keep Codex's own sandbox and approval settings enabled as an additional layer.
 Use a separate, limited Git credential if the repository is private; outbound
 Git SSH on port 22 is blocked, so use HTTPS.
 
+## Rire SSH access
+
+The VM uses the existing `nixos-agent` identity, copied into
+`/home/agent/.ssh/id_ed25519` with owner-only permissions on the persistent
+guest disk. Its public key is in `modules/system/agent-ssh-keys.nix`.
+The temporary dedicated Rire key has been replaced and its public entries
+removed. See `docs/agent-ssh.md` for provisioning and revocation.
+
+The guest declares SSH aliases and pinned host keys. From a workflow with
+`sandbox = "workspace-write"` and `networkAccess = true`, run:
+
+```bash
+ssh boy-desktop hostname
+ssh home-server-1 hostname
+ssh home-cloud-1 hostname
+```
+
+The saved `nixos-management` workflow already enables these settings; the
+default assistant remains read-only with no command network access. Rire's
+service PATH includes OpenSSH. These aliases log in as `agent`, with only the
+fixed deployment-request sudo permission. If machine IP addresses change,
+update both the host's SSH
+destination list and guest aliases/known-host entries.
+After the rollout on 2026-12-20, outbound SSH from the VM to all three physical
+machines was verified as `agent`, including the desktop at `10.1.0.10`, which
+had timed out earlier that day.
+
 ## Transfer a local project and review changes
 
 Copy only the files the agent needs. To work on local committed changes without
@@ -198,7 +232,7 @@ Start the guest through the managed service on `home-server-1` so its host
 firewall and TAP setup are in place.
 
 The network regression test uses fresh user/network namespaces and synthetic
-servers. It checks allowed web/DNS connections, blocked LAN/host connections,
+servers. It checks allowed web/DNS and explicit SSH connections, blocked other LAN/host connections,
 IPv6, unsolicited ingress, source spoofing and idempotent firewall loading.
 It does not boot the MicroVM or test the server's NAT and SSH configuration.
 With `node`, `ip`, `nft`, `unshare`, `nsenter`, `sysctl` and `sleep` available:
@@ -210,4 +244,4 @@ unshare -Urn node tests/ai-sandbox-network.mjs "$rules"
 
 The test refuses to run in the host namespaces. After deployment, verify login,
 `codex --version`, public HTTPS and DNS from the guest, and confirm that
-connections to `192.168.83.1` and `10.4.0.100` fail.
+connections to `192.168.83.1` and non-SSH ports on `10.4.0.100` fail.
