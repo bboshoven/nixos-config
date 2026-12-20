@@ -118,6 +118,9 @@
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   environment.systemPackages = [
+    (pkgs.writeScriptBin "nixos-agent-pr" ''#!${pkgs.python3}/bin/python3
+${builtins.readFile ../../scripts/agent-pr.py}
+    '')
     # This pinned Codex package relies on bundled native dependencies. The
     # generic Cargo hook forces system libraries that it does not supply.
     (pkgs.codex.overrideAttrs { dontCargoUseSystemLibs = true; })

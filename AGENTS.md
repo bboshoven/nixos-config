@@ -18,6 +18,10 @@ The sandbox checkout is `/home/agent/workspace/nixos-config`. Its dedicated
 GitHub deploy key may push only `codex/*` branches. Protected branches are
 merged by an administrator through pull requests; tag writes are blocked.
 See `docs/agent-ssh.md` for the tested rules and baseline review requirements.
+For PR creation, use `/home/agent/.local/bin/nixos-agent-pr create --title TITLE
+--body-file FILE` (or the packaged `nixos-agent-pr` after deployment). Its
+separate fine-grained token grants Pull requests write, without Contents write.
+Keep the token outside Git and logs; the administrator retains merge approval.
 
 The working NixOS configuration checkout is `/home/boy/.config/nixos` on each device. `/etc/nixos` contains older installation configurations and is not the current source checkout.
 
