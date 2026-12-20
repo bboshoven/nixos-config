@@ -20,6 +20,43 @@ const descriptions = {
     'Start workflows from external events using a secure HTTP endpoint.',
 };
 
+export function ConfigurationLanding() {
+  const { config } = useApp();
+  return (
+    <div class="mx-auto max-w-5xl">
+      <h1 class="text-2xl font-semibold tracking-tight">Configuration</h1>
+      <p class="mt-2 text-sm text-muted">
+        Manage your workflows and the triggers that start them.
+      </p>
+      <nav
+        class="mt-6 grid gap-4 xl:grid-cols-3"
+        aria-label="Configuration management"
+      >
+        <For each={['workflows', 'schedules', 'webhooks'] as const}>
+          {(kind) => (
+            <Button
+              as="a"
+              href={'/configure/' + kind}
+              class="min-w-0 rounded-xl border border-line bg-white p-5 text-left hover:border-accent hover:bg-wash"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h2 class="font-semibold">{sectionNames[kind]}</h2>
+                <span class="badge">{config()![kind].length}</span>
+              </div>
+              <p class="mt-3 text-sm leading-6 text-muted">
+                {descriptions[kind]}
+              </p>
+              <span class="mt-4 block text-sm font-medium text-accent">
+                Manage {kind} →
+              </span>
+            </Button>
+          )}
+        </For>
+      </nav>
+    </div>
+  );
+}
+
 export default function ConfigurationOverview(props: { kind: ConfigKind }) {
   const { config, deleteConfiguration } = useApp();
   const [deleting, setDeleting] = createSignal<string>();
@@ -50,7 +87,7 @@ export default function ConfigurationOverview(props: { kind: ConfigKind }) {
     }
   }
   return (
-    <div class="mx-auto max-w-5xl">
+    <div class="mx-auto max-w-5xl wrap-anywhere">
       <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div class="flex items-center gap-3">

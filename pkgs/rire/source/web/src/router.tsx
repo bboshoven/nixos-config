@@ -6,6 +6,7 @@ import {
   RunPage,
   ConfigurePage,
   ConfigurationOverview,
+  ConfigurationLanding,
   CreateConfiguration,
   EditConfiguration,
   NotFound,
@@ -26,7 +27,7 @@ export const Router = createRouter({
           children: [
             {
               path: '/',
-              component: () => <ConfigurationOverview kind="workflows" />,
+              component: ConfigurationLanding,
             },
             {
               path: '/workflows',
