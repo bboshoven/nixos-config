@@ -100,10 +100,49 @@ git switch -c codex/DESCRIPTION origin/main
 git push -u origin HEAD
 ```
 
-The owner reviews the branch and merges it through GitHub. This key is for
-Git operations, not API access to open or merge pull requests. Future CI must
+The owner reviews the branch and merges it through GitHub. The SSH key is for
+Git operations. PR creation uses the separate credential below. Future CI must
 treat agent branches as untrusted and must not expose deployment credentials
 or privileged runners to their code without a separate approval boundary.
+
+### Pull request credential
+
+Use a fine-grained personal access token owned by `bboshoven`, scoped to only
+`bboshoven/nixos-config`, with **Pull requests: Read and write** and the required
+**Metadata: Read-only**. Leave Contents, Administration, Actions, Workflows,
+and account permissions unselected. The token can manage PRs and reviews, not
+just create them. GitHub's merge endpoints require Contents write permission,
+which this token does not have. Keep the existing rulesets and SSH push key.
+
+Give the token a finite expiration (the initial form uses 90 days). The owner
+generates it in GitHub and, on the desktop, runs:
+
+```sh
+bash /home/boy/dev/nixos-config/scripts/install-agent-pr-token.sh
+```
+
+Paste it only into that script's hidden prompt. It transfers the token through
+SSH directly to `/home/agent/.config/nixos-agent/github-pr-token` in the VM,
+mode 0600 in a mode-0700 directory. No token goes in Git, a Nix expression, the
+Nix store, command arguments, or chat. Any process running as `agent` can read
+this credential, like its branch SSH key. Renew it through the same procedure;
+revoke it in GitHub's fine-grained token settings when no longer needed.
+
+The guest configuration packages `nixos-agent-pr`; until that configuration is
+deployed, an identical helper can be installed at
+`/home/agent/.local/bin/nixos-agent-pr`. From the sandbox checkout:
+
+```sh
+git push -u origin HEAD
+/home/agent/.local/bin/nixos-agent-pr check
+/home/agent/.local/bin/nixos-agent-pr create \
+  --title 'Describe the resulting change' --body-file /tmp/pr-body.md
+```
+
+The helper defaults to the current branch, accepts only `codex/*` branches,
+targets `main`, and reuses an existing open PR. Use `--draft` for a draft PR.
+It contacts only `api.github.com` over verified HTTPS. These helper defaults
+are convenience checks; GitHub token permissions and rulesets enforce access.
 
 The clone follows committed GitHub history. This security baseline must be
 reviewed and merged upstream before starting deployment work from `origin/main`.
