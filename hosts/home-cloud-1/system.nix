@@ -3,6 +3,7 @@
     ./modules/networking.nix
     ./modules/containers/burningmadness.nix
     ./modules/containers/okane.nix
+    ./modules/containers/nooto.nix
 
     ../../modules/system/user.nix
     ../../modules/system/locale.nix
