@@ -163,6 +163,11 @@
       sslCertificate = "/var/lib/nginx/pangolin-certs/current/jellyfin.boshoven.dev/fullchain.pem";
       sslCertificateKey = "/var/lib/nginx/pangolin-certs/current/jellyfin.boshoven.dev/privkey.pem";
       forceSSL = true;
+      # CVE-2026-152860. Keep GET requests available for the Live TV guide.
+      locations."~* ^/LiveTv/Programs/?$".extraConfig = ''
+        if ($request_method = POST) { return 403; }
+        proxy_pass http://127.0.0.1:8096;
+      '';
       locations."/" = {
         proxyPass = "http://127.0.0.1:8096";
         proxyWebsockets = true;

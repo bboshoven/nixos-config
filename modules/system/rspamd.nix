@@ -1,4 +1,7 @@
 { ... }: {
+  # CVE-2026-156562. Block client-supplied serialized values until Redis is patched.
+  services.redis.servers.rspamd.settings.rename-command = "RESTORE \"\"";
+
   # Keep learning data separate from Redis instances used by other services.
   services.redis.servers.rspamd = {
     enable = true;
