@@ -1,4 +1,6 @@
 { config, pkgs, ... }: {
+  # CVE-2026-156562. Block client-supplied serialized values until Redis is patched.
+  services.redis.servers.immich.settings.rename-command = "RESTORE \"\"";
 
   services.immich = {
     enable = true;
