@@ -51,6 +51,7 @@
         "ai-sandbox" = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
+            ./modules/system/sqlite-security.nix
             inputs.microvm.nixosModules.microvm
             ./hosts/ai-sandbox/configuration.nix
           ];
