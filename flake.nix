@@ -59,6 +59,7 @@
           system = "x86_64-linux";
           specialArgs = { inherit inputs; inherit (inputs) self nixpkgs home-manager; };
           modules = [
+            ./modules/system/sqlite-security.nix
             ./hosts/home-server-1/configuration.nix
             sops-nix.nixosModules.default
             nixflix.nixosModules.default
@@ -74,6 +75,7 @@
           system = "x86_64-linux";
           specialArgs = { inherit (inputs) self nixpkgs home-manager; };
           modules = [
+            ./modules/system/sqlite-security.nix
             ./hosts/home-cloud-1/configuration.nix
             home-manager.nixosModules.home-manager
             {
