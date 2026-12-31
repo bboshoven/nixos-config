@@ -1,4 +1,6 @@
 { ... }: {
+  networking.firewall.allowedTCPPorts = [ 3773 ]; # T3 Code
+
   imports = [
     ./modules/nvidia.nix
     ./modules/sound.nix
