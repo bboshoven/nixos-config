@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 let
   chatgptApp = pkgs.chatgpt.override {
     # Use the app's bundled Codex rather than building a separate Rust CLI.
@@ -17,7 +17,7 @@ in {
   home.packages = with pkgs; [
     vlc
     gimp3
-    devenv
+    inputs.devenv-pkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.devenv
     bottles
     pdfarranger
     ((t3code.override { codex = bundledCodex; }).overrideAttrs (old: {

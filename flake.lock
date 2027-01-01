@@ -20,6 +20,22 @@
         "type": "github"
       }
     },
+    "devenv-pkgs": {
+      "locked": {
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -160,6 +176,7 @@
     "root": {
       "inputs": {
         "curseforge": "curseforge",
+        "devenv-pkgs": "devenv-pkgs",
         "home-manager": "home-manager",
         "microvm": "microvm",
         "nix-ld": "nix-ld",
