@@ -11,6 +11,8 @@
 
   boot.kernel.sysctl = {
     "net.ipv6.conf.enp0s13f0u4u1.accept_ra" = 2;
+    # Keep the static IPv6 gateway while accepting advertised prefixes and routes.
+    "net.ipv6.conf.enp0s13f0u4u1.accept_ra_defrtr" = 0;
     "net.ipv6.conf.enp0s13f0u4u1.accept_ra_rt_info_max_plen" = 64;
   };
   
