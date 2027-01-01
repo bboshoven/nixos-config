@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798029390,
-        "narHash": "sha256-togj1dhw6aTovPMdaJAfwRjSUKO/EOeTt4EMx2T+qYk=",
+        "lastModified": 1798638500,
+        "narHash": "sha256-7dIgIgteA5RsgRr31R9diuFBQ0V9mJDjtYxyCIixyJs=",
         "owner": "spitfire05",
         "repo": "curseforge-appimage-nix",
-        "rev": "08feae9e87f7669369f0180ab12ab42e5c83e6db",
+        "rev": "858edcb06b6e9de55a69560e0d9cfe33a5fc2363",
         "type": "github"
       },
       "original": {
