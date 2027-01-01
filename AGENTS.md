@@ -31,8 +31,8 @@ SSH in the Codex environment may need `-F /dev/null` because the system SSH conf
 
 ## Binary cache checks
 
-Do not introduce local source builds of packages or their dependencies without
-explicit user approval. This includes package additions, upgrades, flake input
+Avoid local source builds of packages and their dependencies unless necessary.
+This includes package additions, upgrades, flake input
 updates, overlays, overrides, and kernel or driver changes.
 
 Before committing, compare the base and proposed build plans for each affected
@@ -49,8 +49,7 @@ already present locally, verify the exact store paths in a configured trusted
 binary cache, for example with `nix path-info --store https://cache.nixos.org STORE_PATH`.
 A matching package version alone does not establish cache availability.
 
-If a new source build is required or cache availability cannot be verified,
-use a compatible cached build or defer the change. If an exception is needed,
-explain the affected hosts, packages, build cost, and any security trade-offs
-and obtain approval before compiling or committing. Summarize the cache checks
-and any approved exceptions in the PR.
+Prefer a cached build that meets the security, compatibility, and functional
+requirements. If none does, proceed with the necessary local build. Summarize
+the cache checks in the PR and explain why any new source builds are needed,
+which hosts and packages are affected, and the expected build cost.
