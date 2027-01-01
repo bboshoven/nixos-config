@@ -28,3 +28,29 @@ The working NixOS configuration checkout is `/home/boy/.config/nixos` on each de
 When collecting device changes, compare working copies and preserve newer changes already in this repository. Keep plaintext runtime secrets, SSH keys, build results, and Python caches out of commits; `secrets/secrets.yaml` is SOPS encrypted.
 
 SSH in the Codex environment may need `-F /dev/null` because the system SSH configuration can fail ownership checks.
+
+## Binary cache checks
+
+Do not introduce local source builds of packages or their dependencies without
+explicit user approval. This includes package additions, upgrades, flake input
+updates, overlays, overrides, and kernel or driver changes.
+
+Before committing, compare the base and proposed build plans for each affected
+host or VM on its target platform. Run this from each revision with HOST set
+to the configuration name:
+
+```sh
+nix build --dry-run --no-link --no-write-lock-file ".#nixosConfigurations.${HOST}.config.system.build.toplevel"
+```
+
+Inspect new entries under `will be built`, including transitive dependencies.
+Normal NixOS and Home Manager configuration assembly is expected. For outputs
+already present locally, verify the exact store paths in a configured trusted
+binary cache, for example with `nix path-info --store https://cache.nixos.org STORE_PATH`.
+A matching package version alone does not establish cache availability.
+
+If a new source build is required or cache availability cannot be verified,
+use a compatible cached build or defer the change. If an exception is needed,
+explain the affected hosts, packages, build cost, and any security trade-offs
+and obtain approval before compiling or committing. Summarize the cache checks
+and any approved exceptions in the PR.
