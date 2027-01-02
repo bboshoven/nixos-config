@@ -19,6 +19,29 @@
 #    };
 #  };
 
+  # Remove when the pinned nixpkgs includes the December security fixes.
+  nixpkgs.overlays = [
+    (final: prev: {
+      fosrl-pangolin =
+        if prev.lib.versionOlder prev.fosrl-pangolin.version "1.29.0" then
+          prev.fosrl-pangolin.overrideAttrs (finalAttrs: _: {
+            version = "1.29.0";
+            src = final.fetchFromGitHub {
+              owner = "fosrl";
+              repo = "pangolin";
+              tag = "1.29.0";
+              hash = "sha256-hD0NkneMIwR8I30XWib6p9tpJ+gXtHHL9EGsW69s38U=";
+            };
+            npmDeps = final.fetchNpmDeps {
+              inherit (finalAttrs) src;
+              fetcherVersion = 2;
+              hash = "sha256-BMvybULCa2nMllG9iLw799UHMcrs3Y5OhDMofoV0yIo=";
+            };
+          })
+        else prev.fosrl-pangolin;
+    })
+  ];
+
   services.pangolin = {
     enable = true;
 #    serviceConfig = {
